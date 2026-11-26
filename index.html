@@ -4,13 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Pulsador Familiar Pro</title>
+  <title>Pulsatronic</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
-  <!-- PeerJS para conexión directa P2P en WiFi / Internet sin servidor propio -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <!-- QRCode generator ligero para unirse escaneando con la cámara -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -66,12 +64,35 @@
       font-weight: 800;
       font-size: 1.15rem;
       letter-spacing: -0.5px;
+      cursor: pointer;
+      padding: 4px 8px 4px 4px;
+      border-radius: 12px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .logo:hover {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .logo:active {
+      transform: scale(0.97);
     }
 
     .logo img {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+    }
+
+    .logo-hint {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-left: 2px;
     }
 
     .badge-mode {
@@ -486,10 +507,6 @@
     .fun-card:hover { border-color: var(--primary); }
     .fun-card:active { transform: scale(0.96); }
 
-    /* =====================================================================
-       MODO MESA MULTI-TOUCH: touch-action: none evita que Android/iOS
-       interpreten 2 dedos simultáneos como pinch-to-zoom o scroll
-       ===================================================================== */
     .split-arena {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -534,7 +551,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.75);
+      background: rgba(0,0,0,0.78);
       backdrop-filter: blur(6px);
       display: flex;
       align-items: center;
@@ -547,11 +564,60 @@
       background: var(--surface);
       border-radius: 22px;
       padding: 20px;
-      max-width: 440px;
+      max-width: 460px;
       width: 100%;
-      max-height: 90dvh;
+      max-height: 88dvh;
       overflow-y: auto;
       border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+    }
+
+    .help-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #0f172a;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid #334155;
+      margin-bottom: 14px;
+    }
+
+    .help-hero img {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      flex-shrink: 0;
+    }
+
+    .help-section {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .help-section h3 {
+      font-size: 0.92rem;
+      color: #38bdf8;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .help-section p, .help-section li {
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .help-section ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
 
     #qrcode {
@@ -583,9 +649,10 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
   <header>
-    <div class="logo">
-      <img src="icon-192.png" alt="Icono" />
-      <span>Pulsador Familiar</span>
+    <div class="logo" id="btnOpenHelp" role="button" tabindex="0" title="Ver descripción e instrucciones de Pulsatronic">
+      <img src="icon-192.png" alt="Icono Pulsatronic" />
+      <span>Pulsatronic</span>
+      <span class="logo-hint">?</span>
     </div>
     <span id="connBadge" class="badge-mode">Listo</span>
   </header>
@@ -794,6 +861,56 @@
     </section>
   </main>
 
+  <!-- MODAL DE DESCRIPCIÓN E INSTRUCCIONES (SE ABRE AL PULSAR EL ICONO DE CABECERA) -->
+  <div id="modalHelp" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">📖 Acerca de Pulsatronic</h2>
+        <button class="btn btn-secondary btn-sm" id="btnCloseHelp">✕</button>
+      </div>
+
+      <div class="help-hero">
+        <img src="icon-192.png" alt="Pulsatronic" />
+        <div>
+          <div style="font-weight:900; font-size:1.1rem; color:#f8fafc;">Pulsatronic</div>
+          <div style="font-size:0.82rem; color:#94a3b8; margin-top:2px;">
+            Pulsador digital multijugador en tiempo real para concursos, trivial, juegos de mesa y retos en familia.
+          </div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>🎮 1. Tres formas de jugar</h3>
+        <ul>
+          <li><strong>Crear Sala (Online / WiFi P2P):</strong> El anfitrión da de alta un juego personalizado, elige la regla y comparte el código de 4 letras o el QR para que cada jugador use su propio móvil como pulsador.</li>
+          <li><strong>WiFi Local Sin Internet:</strong> Permite enlazar móviles directamente en una red local aislada mediante intercambio de código WebRTC P2P sin servidores externos.</li>
+          <li><strong>1 Móvil (Modo Mesa Multi-Touch):</strong> Divide una sola pantalla en 2 a 6 pulsadores gigantes con detección simultánea de varios dedos y desempate al milisegundo.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>⚡ 2. Reglas del pulsador</h3>
+        <ul>
+          <li><strong>Clásico:</strong> El primero que pulsa bloquea al resto y suena su efecto elegido.</li>
+          <li><strong>Cola de turnos:</strong> Registra el orden exacto de llegada con diferencia en milisegundos (<code>+0 ms</code>, <code>+85 ms</code>...).</li>
+          <li><strong>Rebote:</strong> Si el primer jugador falla, el anfitrión pulsa <em>Fallo / Rebote</em> y el turno pasa automáticamente al segundo más rápido.</li>
+          <li><strong>Anti-ansias:</strong> El anfitrión pulsa <em>Preparados</em>; el botón queda en ámbar durante un tiempo aleatorio y penaliza a quien pulse antes de la campana.</li>
+        </ul>
+      </div>
+
+      <div class="help-section">
+        <h3>🎲 3. Marcador y extras</h3>
+        <p>
+          Incluye marcador sincronizado en tiempo real (<code>+1</code> / <code>-1</code>), selector aleatorio de jugador para decidir quién empieza, dado/moneda virtual, cuenta atrás sincronizada de 15 segundos y efectos de sonido generados sin conexión.
+        </p>
+      </div>
+
+      <button class="btn btn-primary" id="btnCloseHelpBottom" style="margin-top:6px;">
+        👍 ¡Entendido, a jugar!
+      </button>
+    </div>
+  </div>
+
   <!-- MODAL DE INVITACIÓN / WIFI OFFLINE P2P -->
   <div id="modalInvite" class="modal-backdrop hidden">
     <div class="modal-box">
@@ -845,6 +962,17 @@
   </div>
 
   <script>
+    // =========================================================================
+    // MODAL DE DESCRIPCIÓN E INSTRUCCIONES (PULSAR ICONO DE CABECERA)
+    // =========================================================================
+    const modalHelp = document.getElementById('modalHelp');
+    document.getElementById('btnOpenHelp').onclick = () => modalHelp.classList.remove('hidden');
+    document.getElementById('btnCloseHelp').onclick = () => modalHelp.classList.add('hidden');
+    document.getElementById('btnCloseHelpBottom').onclick = () => modalHelp.classList.add('hidden');
+    modalHelp.addEventListener('click', (e) => {
+      if (e.target === modalHelp) modalHelp.classList.add('hidden');
+    });
+
     // =========================================================================
     // 1. SINTETIZADOR DE AUDIO WEB AUDIO API (100% OFFLINE SIN MP3)
     // =========================================================================
@@ -1441,7 +1569,6 @@
       broadcastState();
     };
 
-    // Disparo inmediato con pointerdown en el pulsador gigante
     document.getElementById('giantBuzzer').addEventListener('pointerdown', (e) => {
       e.preventDefault();
       sendToHost({ type: 'BUZZ', playerId: state.me.id });
@@ -1568,14 +1695,8 @@
     };
 
     // =========================================================================
-    // 9. MODO MESA MULTI-TOUCH REAL (CORREGIDO PARA PULSACIONES SIMULTÁNEAS)
+    // 9. MODO MESA MULTI-TOUCH REAL
     // =========================================================================
-    // Por qué fallaba antes: el evento 'click' en Android/iOS requiere que el
-    // dedo toque y se levante sin que otro dedo entre en pantalla (gesto multi-touch).
-    // Si dos personas tocaban a la vez, el navegador cancelaba ambos 'click' por
-    // interpretarlo como gesto de zoom/scroll.
-    // Solución: escuchar 'touchstart' (recorriendo e.changedTouches de forma
-    // atómica e independiente por cada dedo) y 'pointerdown' con touch-action: none.
     const TABLE_COLORS = [
       { name: 'Rojo', bg: '#ef4444', sound: 'claxon', icon: '🦁' },
       { name: 'Azul', bg: '#3b82f6', sound: 'laser', icon: '🦊' },
@@ -1585,10 +1706,9 @@
       { name: 'Rosa', bg: '#ec4899', sound: 'laser', icon: '🔥' }
     ];
 
-    let localHits = []; // [{ index, timestamp }]
+    let localHits = [];
 
     function triggerTablePad(index) {
-      // Evitar duplicados si el mismo dedo dispara touchstart y mousedown
       if (localHits.some(h => h.index === index)) return;
 
       const now = performance.now();
@@ -1597,7 +1717,6 @@
 
       const cfg = TABLE_COLORS[index];
       const allPads = document.querySelectorAll('.split-pad');
-      const padEl = allPads[index];
 
       if (isFirst) {
         AudioEngine.play(cfg.sound);
@@ -1616,7 +1735,6 @@
         });
       }
 
-      // Mostrar diferencia exacta en ms si hubo otros toques casi simultáneos
       const base = localHits[0].timestamp;
       const summary = localHits.map((h, pos) => {
         const c = TABLE_COLORS[h.index];
@@ -1647,7 +1765,6 @@
         btn.style.background = cfg.bg;
         btn.innerHTML = `<span style="font-size:2.2rem; pointer-events:none;">${cfg.icon}</span><span style="pointer-events:none;">Jugador ${i + 1}</span>`;
 
-        // Soporte ratón / lápiz en PC
         btn.addEventListener('mousedown', (e) => {
           e.preventDefault();
           btn.classList.add('pad-pressed');
@@ -1658,8 +1775,6 @@
         arena.appendChild(btn);
       }
 
-      // Captura multi-touch atómica sobre toda la arena: procesa todos los dedos
-      // que entran en el mismo frame (e.changedTouches) en orden exacto
       arena.ontouchstart = (e) => {
         e.preventDefault();
         for (let t = 0; t < e.changedTouches.length; t++) {

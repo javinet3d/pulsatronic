@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulsador-familiar-chrome-v1';
+const CACHE_NAME = 'pulsatronic-chrome-v1';
 const ASSETS = [
   './',
   './index.html',

@@ -1,7 +1,7 @@
 {
-  "name": "Pulsador Familiar Pro",
-  "short_name": "Pulsador",
-  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa) para juegos en familia",
+  "name": "Pulsatronic",
+  "short_name": "Pulsatronic",
+  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) para juegos en familia",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
