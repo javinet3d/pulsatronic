@@ -1,8 +1,9 @@
-const CACHE_NAME = 'pulsatronic-chrome-v1';
+const CACHE_NAME = 'pulsatronic-packhtml-v1';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './favicon-32.png',
   './icon-192.png',
   './icon-512.png'
 ];
@@ -25,7 +26,19 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request).catch(() => cached))
-  );
+  const url = new URL(e.request.url);
+  if (url.origin === location.origin) {
+    e.respondWith(
+      caches.match(e.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(e.request).then((resp) => {
+          if (resp && resp.status === 200) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+          }
+          return resp;
+        }).catch(() => caches.match('./index.html'));
+      })
+    );
+  }
 });

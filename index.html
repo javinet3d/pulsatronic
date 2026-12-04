@@ -4,12 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Pulsatronic: Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) con base de datos offline y sincronización Gmail." />
   <title>Pulsatronic</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
+  <!-- PeerJS para conexión directa P2P en WiFi / Internet -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- QRCode generator -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase App / Auth (Google Gmail) / Database para sincronización en la nube cuando hay conexión -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -45,9 +53,9 @@
     }
 
     header {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       backdrop-filter: blur(10px);
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -55,6 +63,7 @@
       position: sticky;
       top: 0;
       z-index: 50;
+      gap: 8px;
     }
 
     .logo {
@@ -70,39 +79,41 @@
       transition: background 0.15s, transform 0.1s;
     }
 
-    .logo:hover {
-      background: rgba(255,255,255,0.06);
-    }
-
-    .logo:active {
-      transform: scale(0.97);
-    }
+    .logo:hover { background: rgba(255,255,255,0.07); }
+    .logo:active { transform: scale(0.97); }
 
     .logo img {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
 
     .logo-hint {
       font-size: 0.7rem;
-      font-weight: 700;
+      font-weight: 800;
       background: rgba(56, 189, 248, 0.16);
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 999px;
       padding: 1px 7px;
-      margin-left: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .badge-mode {
-      font-size: 0.72rem;
-      padding: 4px 10px;
+      font-size: 0.7rem;
+      padding: 4px 9px;
       border-radius: 999px;
       font-weight: 700;
       background: rgba(99, 102, 241, 0.2);
       color: #a5b4fc;
       border: 1px solid rgba(99, 102, 241, 0.4);
+      white-space: nowrap;
     }
 
     .badge-mode.offline {
@@ -115,6 +126,89 @@
       background: rgba(16, 185, 129, 0.2);
       color: #6ee7b7;
       border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    /* Botón de menú agrupado (Datos, Sync Gmail, JSON, Instalar App) */
+    .menu-btn {
+      background: var(--surface-light);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      position: relative;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+    .sync-dot.synced { background: #10b981; box-shadow: 0 0 6px #10b981; }
+    .sync-dot.pending { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+
+    /* Menú desplegable agrupado */
+    .grouped-menu {
+      position: fixed;
+      top: 58px;
+      right: 14px;
+      width: 310px;
+      max-width: calc(100vw - 28px);
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.65);
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .menu-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      font-weight: 800;
+      padding: 2px 4px;
+    }
+
+    .menu-item {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .menu-item:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .menu-user-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
     }
 
     main {
@@ -171,9 +265,7 @@
       box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
     }
 
-    .form-group {
-      margin-bottom: 14px;
-    }
+    .form-group { margin-bottom: 14px; }
 
     label {
       display: block;
@@ -195,9 +287,7 @@
       transition: border-color 0.2s;
     }
 
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
-    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
 
     .avatar-grid {
       display: grid;
@@ -264,9 +354,7 @@
       transition: transform 0.1s, opacity 0.2s;
     }
 
-    .btn:active {
-      transform: scale(0.97);
-    }
+    .btn:active { transform: scale(0.97); }
 
     .btn-primary {
       background: linear-gradient(135deg, #6366f1, #4f46e5);
@@ -298,6 +386,30 @@
     }
 
     .hidden { display: none !important; }
+
+    /* Presets guardados en BD Offline */
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-chip {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preset-chip:hover { border-color: var(--primary); }
 
     /* SALA DE JUEGO Y PULSADOR GIGANTE */
     .room-header-bar {
@@ -410,16 +522,8 @@
       width: 100%;
     }
 
-    .status-title {
-      font-size: 1.25rem;
-      font-weight: 800;
-    }
-
-    .status-sub {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin-top: 4px;
-    }
+    .status-title { font-size: 1.25rem; font-weight: 800; }
+    .status-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
 
     .buzz-order-list {
       display: flex;
@@ -438,11 +542,7 @@
       border-left: 5px solid #64748b;
     }
 
-    .buzz-item.rank-1 {
-      border-left-color: #10b981;
-      background: rgba(16, 185, 129, 0.14);
-    }
-
+    .buzz-item.rank-1 { border-left-color: #10b981; background: rgba(16, 185, 129, 0.14); }
     .buzz-item.rank-2 { border-left-color: #38bdf8; }
     .buzz-item.rank-3 { border-left-color: #f59e0b; }
 
@@ -463,11 +563,7 @@
       font-weight: 700;
     }
 
-    .score-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .score-controls { display: flex; align-items: center; gap: 8px; }
 
     .score-pill {
       background: var(--primary);
@@ -532,21 +628,9 @@
       transition: transform 0.05s ease, opacity 0.15s ease, box-shadow 0.05s ease;
     }
 
-    .split-pad.pad-pressed {
-      transform: translateY(6px) scale(0.97);
-      box-shadow: 0 2px 0 rgba(0,0,0,0.45);
-    }
-
-    .split-pad.pad-winner {
-      border-color: #ffffff;
-      box-shadow: 0 0 28px rgba(255,255,255,0.75);
-      transform: scale(1.03);
-    }
-
-    .split-pad.pad-dimmed {
-      opacity: 0.35;
-      filter: grayscale(0.6);
-    }
+    .split-pad.pad-pressed { transform: translateY(6px) scale(0.97); box-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+    .split-pad.pad-winner { border-color: #ffffff; box-shadow: 0 0 28px rgba(255,255,255,0.75); transform: scale(1.03); }
+    .split-pad.pad-dimmed { opacity: 0.35; filter: grayscale(0.6); }
 
     .modal-backdrop {
       position: fixed;
@@ -564,7 +648,7 @@
       background: var(--surface);
       border-radius: 22px;
       padding: 20px;
-      max-width: 460px;
+      max-width: 470px;
       width: 100%;
       max-height: 88dvh;
       overflow-y: auto;
@@ -583,12 +667,7 @@
       margin-bottom: 14px;
     }
 
-    .help-hero img {
-      width: 56px;
-      height: 56px;
-      border-radius: 14px;
-      flex-shrink: 0;
-    }
+    .help-hero img { width: 56px; height: 56px; border-radius: 14px; flex-shrink: 0; }
 
     .help-section {
       background: rgba(15, 23, 42, 0.65);
@@ -598,26 +677,17 @@
       margin-bottom: 10px;
     }
 
-    .help-section h3 {
-      font-size: 0.92rem;
-      color: #38bdf8;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    .help-section h3 { font-size: 0.92rem; color: #38bdf8; margin-bottom: 6px; }
+    .help-section p, .help-section li { font-size: 0.83rem; line-height: 1.45; color: #cbd5e1; }
+    .help-section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
 
-    .help-section p, .help-section li {
-      font-size: 0.83rem;
-      line-height: 1.45;
-      color: #cbd5e1;
-    }
-
-    .help-section ul {
-      padding-left: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+    .history-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.82rem;
     }
 
     #qrcode {
@@ -648,14 +718,60 @@
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
 
+  <!-- CABECERA CON ICONO + TÍTULO (PULSAR PARA DESCRIPCIÓN E INSTRUCCIONES) Y MENÚ AGRUPADO -->
   <header>
-    <div class="logo" id="btnOpenHelp" role="button" tabindex="0" title="Ver descripción e instrucciones de Pulsatronic">
+    <div class="logo" id="btnOpenHelp" role="button" tabindex="0" title="Pulsa para ver descripción e instrucciones de Pulsatronic">
       <img src="icon-192.png" alt="Icono Pulsatronic" />
       <span>Pulsatronic</span>
       <span class="logo-hint">?</span>
     </div>
-    <span id="connBadge" class="badge-mode">Listo</span>
+
+    <div class="header-actions">
+      <span id="connBadge" class="badge-mode">Listo</span>
+      <button type="button" class="menu-btn" id="btnToggleMenu" title="Menú de Datos, Sincronización Gmail e Instalación">
+        <span class="sync-dot" id="syncDot"></span>
+        <span>☰</span>
+      </button>
+    </div>
   </header>
+
+  <!-- MENÚ AGRUPADO (BASE DE DATOS OFFLINE, SYNC GMAIL, EXPORT/IMPORT JSON, INSTALACIÓN CHROME) -->
+  <div id="groupedMenu" class="grouped-menu hidden">
+    <div class="menu-section-title">☁️ Sincronización con Gmail</div>
+    <div class="menu-user-card" id="gmailStatusCard">
+      <div id="gmailUserText" style="font-weight:700; color:#e2e8f0;">Sin sesión iniciada (Modo Local)</div>
+      <div id="syncStatusText" style="font-size:0.74rem; color:#94a3b8; margin-top:2px;">Datos guardados en este dispositivo</div>
+    </div>
+    <button type="button" class="menu-item" id="btnGmailAuth">
+      <span id="btnGmailAuthLabel">🔑 Iniciar sesión con Gmail</span>
+      <span>→</span>
+    </button>
+    <button type="button" class="menu-item" id="btnConfigFirebase">
+      <span>⚙️ Configurar Nube Firebase</span>
+      <span>🛠️</span>
+    </button>
+
+    <div class="menu-section-title" style="margin-top:4px;">💾 Base de Datos Local (Offline)</div>
+    <button type="button" class="menu-item" id="btnOpenHistory">
+      <span>📜 Juegos Guardados e Historial</span>
+      <span id="dbCountBadge">0</span>
+    </button>
+    <button type="button" class="menu-item" id="btnExportJson">
+      <span>📤 Exportar Base de Datos (JSON)</span>
+      <span>.json</span>
+    </button>
+    <button type="button" class="menu-item" id="btnImportJson">
+      <span>📥 Importar Base de Datos (JSON)</span>
+      <span>.json</span>
+    </button>
+    <input type="file" id="inputJsonFile" accept=".json,application/json" class="hidden" />
+
+    <div class="menu-section-title" style="margin-top:4px;">📲 Aplicación Chrome</div>
+    <button type="button" class="menu-item" id="btnInstallPwa">
+      <span>⬇️ Instalar Pulsatronic en Chrome</span>
+      <span>PWA</span>
+    </button>
+  </div>
 
   <main>
     <!-- VISTA 1: CONFIGURACIÓN INICIAL / LOBBY -->
@@ -688,9 +804,17 @@
 
         <!-- TAB 1: CREAR SALA -->
         <div id="tabHost">
+          <div id="savedPresetsWrap" class="hidden">
+            <label>Juegos Personalizados Guardados (Toca para cargar)</label>
+            <div class="preset-chips" id="presetChips"></div>
+          </div>
+
           <div class="form-group">
             <label>Nombre del Juego Personalizado</label>
-            <input type="text" id="customGameName" placeholder="Ej: Trivial Familiar, Furor, Pasapalabra..." value="Juego en Familia" />
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="customGameName" placeholder="Ej: Trivial Familiar, Furor, Pasapalabra..." value="Juego en Familia" />
+              <button type="button" class="btn btn-secondary btn-sm" id="btnSaveGamePreset" title="Guardar juego en base de datos offline">💾</button>
+            </div>
           </div>
 
           <div class="form-group">
@@ -728,7 +852,7 @@
           </button>
 
           <button class="btn btn-secondary" id="btnOpenOfflineJoin">
-            📡 Unirse Sin Internet (Pegar/Escanear Código WiFi)
+            📡 Unirse Sin Internet (Pegar Código WiFi)
           </button>
         </div>
 
@@ -835,7 +959,10 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <h2 style="margin:0;">🏆 Marcador (<span id="playerCountLabel">1</span>)</h2>
-          <button class="btn btn-secondary btn-sm" id="btnResetScores">Poner a 0</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary btn-sm" id="btnSaveMatchHistory" title="Guardar resultado en historial">💾 Guardar</button>
+            <button class="btn btn-secondary btn-sm" id="btnResetScores">A 0</button>
+          </div>
         </div>
         <div id="playersList"></div>
       </div>
@@ -861,7 +988,7 @@
     </section>
   </main>
 
-  <!-- MODAL DE DESCRIPCIÓN E INSTRUCCIONES (SE ABRE AL PULSAR EL ICONO DE CABECERA) -->
+  <!-- MODAL 1: DESCRIPCIÓN E INSTRUCCIONES (PULSAR ICONO EN PANTALLA PRINCIPAL) -->
   <div id="modalHelp" class="modal-backdrop hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -874,7 +1001,7 @@
         <div>
           <div style="font-weight:900; font-size:1.1rem; color:#f8fafc;">Pulsatronic</div>
           <div style="font-size:0.82rem; color:#94a3b8; margin-top:2px;">
-            Pulsador digital multijugador en tiempo real para concursos, trivial, juegos de mesa y retos en familia.
+            Pulsador digital multijugador en tiempo real para concursos, trivial, juegos de mesa y retos en familia, con soporte offline y sincronización en la nube.
           </div>
         </div>
       </div>
@@ -899,9 +1026,9 @@
       </div>
 
       <div class="help-section">
-        <h3>🎲 3. Marcador y extras</h3>
+        <h3>💾 3. Base de datos Offline y Sync Gmail</h3>
         <p>
-          Incluye marcador sincronizado en tiempo real (<code>+1</code> / <code>-1</code>), selector aleatorio de jugador para decidir quién empieza, dado/moneda virtual, cuenta atrás sincronizada de 15 segundos y efectos de sonido generados sin conexión.
+          Desde el menú superior derecho (<code>☰</code>) puedes guardar tus juegos personalizados, consultar el historial de partidas, exportar/importar copias en <strong>JSON</strong> y sincronizar automáticamente con tu cuenta de <strong>Gmail</strong> al volver a tener conexión.
         </p>
       </div>
 
@@ -911,7 +1038,36 @@
     </div>
   </div>
 
-  <!-- MODAL DE INVITACIÓN / WIFI OFFLINE P2P -->
+  <!-- MODAL 2: HISTORIAL Y JUEGOS GUARDADOS (BASE DE DATOS OFFLINE) -->
+  <div id="modalHistory" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">📜 Base de Datos Local</h2>
+        <button class="btn btn-secondary btn-sm" id="btnCloseHistory">✕</button>
+      </div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+        Juegos personalizados y partidas registradas offline (sincronizables con Gmail):
+      </div>
+      <div id="historyListContainer"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CONFIGURACIÓN FIREBASE PARA SYNC CON GMAIL -->
+  <div id="modalFirebase" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">☁️ Sincronización Nube (Gmail)</h2>
+        <button class="btn btn-secondary btn-sm" id="btnCloseFirebase">✕</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+        Pega la configuración JSON de tu proyecto Firebase (con Google Auth y Realtime Database activados) para sincronizar tu historial y juegos entre dispositivos:
+      </p>
+      <textarea id="firebaseConfigInput" rows="6" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"..."}' style="font-size:0.75rem; font-family:monospace; margin-bottom:10px;"></textarea>
+      <button class="btn btn-success" id="btnSaveFirebaseCfg">💾 Guardar y Activar Sync Gmail</button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: INVITACIÓN / WIFI OFFLINE P2P -->
   <div id="modalInvite" class="modal-backdrop hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -941,7 +1097,7 @@
     </div>
   </div>
 
-  <!-- MODAL UNIRSE OFFLINE -->
+  <!-- MODAL 5: UNIRSE OFFLINE -->
   <div id="modalOfflineGuest" class="modal-backdrop hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -963,7 +1119,388 @@
 
   <script>
     // =========================================================================
-    // MODAL DE DESCRIPCIÓN E INSTRUCCIONES (PULSAR ICONO DE CABECERA)
+    // A. BASE DE DATOS OFFLINE (INDEXEDDB + LOCALSTORAGE) + SYNC GMAIL + JSON
+    // =========================================================================
+    const DB_NAME = 'PulsatronicDB';
+    const DB_STORE = 'appdata';
+
+    const LocalDB = {
+      data: {
+        presets: [
+          { id: 'pr_1', name: 'Trivial Familiar', rule: 'first_locks' },
+          { id: 'pr_2', name: 'Furor Musical', rule: 'rebote' },
+          { id: 'pr_3', name: 'Duelo Relámpago', rule: 'anticheat' }
+        ],
+        history: [],
+        updatedAt: 0,
+        dirty: false
+      },
+
+      async init() {
+        try {
+          const saved = await this._idbGet('state');
+          if (saved) {
+            this.data = { ...this.data, ...saved };
+          } else {
+            const ls = localStorage.getItem('pulsatronic_db_backup');
+            if (ls) this.data = { ...this.data, ...JSON.parse(ls) };
+          }
+        } catch (e) {
+          const ls = localStorage.getItem('pulsatronic_db_backup');
+          if (ls) this.data = { ...this.data, ...JSON.parse(ls) };
+        }
+        renderPresets();
+        updateSyncUI();
+      },
+
+      async save(markDirty = true) {
+        if (markDirty) {
+          this.data.updatedAt = Date.now();
+          this.data.dirty = true;
+        }
+        localStorage.setItem('pulsatronic_db_backup', JSON.stringify(this.data));
+        try {
+          await this._idbSet('state', this.data);
+        } catch (e) {}
+        renderPresets();
+        updateSyncUI();
+        if (markDirty && navigator.onLine) {
+          CloudSync.pushIfAuthenticated();
+        }
+      },
+
+      _openIDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async _idbGet(key) {
+        const db = await this._openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async _idbSet(key, val) {
+        const db = await this._openIDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    // Sincronización en la nube con Gmail (Firebase Auth Google Provider + Realtime DB)
+    const CloudSync = {
+      user: null,
+      fbReady: false,
+
+      init() {
+        const rawCfg = localStorage.getItem('pulsatronic_firebase_cfg');
+        if (!rawCfg || typeof firebase === 'undefined') return;
+        try {
+          const cfg = JSON.parse(rawCfg);
+          if (!firebase.apps.length) firebase.initializeApp(cfg);
+          this.fbReady = true;
+          firebase.auth().onAuthStateChanged(async (u) => {
+            this.user = u;
+            updateSyncUI();
+            if (u && navigator.onLine) {
+              await this.syncNow();
+            }
+          });
+        } catch (e) {
+          console.warn('Firebase config inválida:', e);
+        }
+      },
+
+      async toggleSignIn() {
+        if (!this.fbReady) {
+          document.getElementById('groupedMenu').classList.add('hidden');
+          document.getElementById('firebaseConfigInput').value = localStorage.getItem('pulsatronic_firebase_cfg') || '';
+          document.getElementById('modalFirebase').classList.remove('hidden');
+          return;
+        }
+        if (this.user) {
+          await firebase.auth().signOut();
+          this.user = null;
+          updateSyncUI();
+        } else {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          try {
+            await firebase.auth().signInWithPopup(provider);
+          } catch (e) {
+            alert('No se pudo iniciar sesión con Gmail: ' + e.message);
+          }
+        }
+      },
+
+      async pushIfAuthenticated() {
+        if (!this.fbReady || !this.user || !navigator.onLine) return;
+        try {
+          const ref = firebase.database().ref(`users/${this.user.uid}/pulsatronic`);
+          await ref.set({
+            presets: LocalDB.data.presets,
+            history: LocalDB.data.history,
+            updatedAt: LocalDB.data.updatedAt
+          });
+          LocalDB.data.dirty = false;
+          await LocalDB.save(false);
+        } catch (e) {}
+      },
+
+      async syncNow() {
+        if (!this.fbReady || !this.user || !navigator.onLine) return;
+        try {
+          const ref = firebase.database().ref(`users/${this.user.uid}/pulsatronic`);
+          const snap = await ref.once('value');
+          const remote = snap.val();
+          if (remote && (!LocalDB.data.dirty || (remote.updatedAt || 0) > LocalDB.data.updatedAt)) {
+            LocalDB.data.presets = remote.presets || LocalDB.data.presets;
+            LocalDB.data.history = remote.history || LocalDB.data.history;
+            LocalDB.data.updatedAt = remote.updatedAt || Date.now();
+            LocalDB.data.dirty = false;
+            await LocalDB.save(false);
+          } else {
+            await this.pushIfAuthenticated();
+          }
+        } catch (e) {}
+      }
+    };
+
+    window.addEventListener('online', () => {
+      updateSyncUI();
+      CloudSync.syncNow();
+    });
+    window.addEventListener('offline', () => updateSyncUI());
+
+    function updateSyncUI() {
+      const totalItems = LocalDB.data.presets.length + LocalDB.data.history.length;
+      document.getElementById('dbCountBadge').textContent = totalItems;
+
+      const dot = document.getElementById('syncDot');
+      const userTxt = document.getElementById('gmailUserText');
+      const syncTxt = document.getElementById('syncStatusText');
+      const authBtnLabel = document.getElementById('btnGmailAuthLabel');
+
+      if (CloudSync.user) {
+        userTxt.textContent = `📧 ${CloudSync.user.email}`;
+        authBtnLabel.textContent = '🚪 Cerrar sesión Gmail';
+        if (!navigator.onLine) {
+          dot.className = 'sync-dot pending';
+          syncTxt.textContent = 'Offline: cambios pendientes de subir';
+        } else if (LocalDB.data.dirty) {
+          dot.className = 'sync-dot pending';
+          syncTxt.textContent = 'Sincronizando cambios con Gmail...';
+        } else {
+          dot.className = 'sync-dot synced';
+          syncTxt.textContent = 'Sincronizado con tu cuenta Gmail';
+        }
+      } else {
+        dot.className = LocalDB.data.dirty ? 'sync-dot pending' : 'sync-dot';
+        userTxt.textContent = 'Sin sesión Gmail (Modo Offline Local)';
+        syncTxt.textContent = navigator.onLine ? 'Conecta Gmail para respaldo en nube' : 'Sin conexión · Guardado localmente';
+        authBtnLabel.textContent = '🔑 Iniciar sesión con Gmail';
+      }
+    }
+
+    function renderPresets() {
+      const wrap = document.getElementById('savedPresetsWrap');
+      const box = document.getElementById('presetChips');
+      if (!LocalDB.data.presets.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      box.innerHTML = '';
+      LocalDB.data.presets.forEach(pr => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'preset-chip';
+        chip.innerHTML = `<span>🎮 ${pr.name}</span>`;
+        chip.onclick = () => {
+          document.getElementById('customGameName').value = pr.name;
+          document.getElementById('gameModeRule').value = pr.rule;
+        };
+        box.appendChild(chip);
+      });
+    }
+
+    // Guardar juego personalizado en BD offline
+    document.getElementById('btnSaveGamePreset').onclick = async () => {
+      const name = document.getElementById('customGameName').value.trim();
+      const rule = document.getElementById('gameModeRule').value;
+      if (!name) return;
+      const existing = LocalDB.data.presets.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.rule = rule;
+      } else {
+        LocalDB.data.presets.unshift({ id: 'pr_' + Date.now(), name, rule });
+      }
+      await LocalDB.save(true);
+      alert(`Juego "${name}" guardado en tu base de datos local.`);
+    };
+
+    // Exportar JSON
+    document.getElementById('btnExportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(LocalDB.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pulsatronic-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById('groupedMenu').classList.add('hidden');
+    };
+
+    // Importar JSON
+    document.getElementById('btnImportJson').onclick = () => {
+      document.getElementById('inputJsonFile').click();
+    };
+    document.getElementById('inputJsonFile').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed.presets) && !Array.isArray(parsed.history)) {
+          throw new Error('Formato no válido');
+        }
+        LocalDB.data.presets = parsed.presets || [];
+        LocalDB.data.history = parsed.history || [];
+        await LocalDB.save(true);
+        document.getElementById('groupedMenu').classList.add('hidden');
+        alert('Base de datos JSON importada correctamente.');
+      } catch (err) {
+        alert('El archivo JSON seleccionado no es válido.');
+      }
+      e.target.value = '';
+    };
+
+    // Menú desplegable agrupado y modales
+    const groupedMenu = document.getElementById('groupedMenu');
+    document.getElementById('btnToggleMenu').onclick = (e) => {
+      e.stopPropagation();
+      groupedMenu.classList.toggle('hidden');
+    };
+    document.addEventListener('click', (e) => {
+      if (!groupedMenu.contains(e.target) && e.target.id !== 'btnToggleMenu') {
+        groupedMenu.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('btnGmailAuth').onclick = () => CloudSync.toggleSignIn();
+
+    document.getElementById('btnConfigFirebase').onclick = () => {
+      groupedMenu.classList.add('hidden');
+      document.getElementById('firebaseConfigInput').value = localStorage.getItem('pulsatronic_firebase_cfg') || '';
+      document.getElementById('modalFirebase').classList.remove('hidden');
+    };
+    document.getElementById('btnCloseFirebase').onclick = () => document.getElementById('modalFirebase').classList.add('hidden');
+    document.getElementById('btnSaveFirebaseCfg').onclick = () => {
+      const val = document.getElementById('firebaseConfigInput').value.trim();
+      try {
+        JSON.parse(val);
+        localStorage.setItem('pulsatronic_firebase_cfg', val);
+        document.getElementById('modalFirebase').classList.add('hidden');
+        CloudSync.init();
+        alert('Configuración guardada. Ya puedes iniciar sesión con Gmail.');
+      } catch (e) {
+        alert('El JSON de configuración de Firebase no es válido.');
+      }
+    };
+
+    // Modal Historial y Juegos Guardados
+    document.getElementById('btnOpenHistory').onclick = () => {
+      groupedMenu.classList.add('hidden');
+      renderHistoryModal();
+      document.getElementById('modalHistory').classList.remove('hidden');
+    };
+    document.getElementById('btnCloseHistory').onclick = () => document.getElementById('modalHistory').classList.add('hidden');
+
+    function renderHistoryModal() {
+      const box = document.getElementById('historyListContainer');
+      box.innerHTML = '';
+
+      const presetsHeader = document.createElement('div');
+      presetsHeader.style.cssText = 'font-weight:800; font-size:0.85rem; color:#38bdf8; margin-bottom:6px;';
+      presetsHeader.textContent = `🎮 Juegos Guardados (${LocalDB.data.presets.length})`;
+      box.appendChild(presetsHeader);
+
+      LocalDB.data.presets.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.style.cssText = 'display:flex; justify-content:space-between; align-items:center;';
+        div.innerHTML = `<span><strong>${p.name}</strong> <span style="color:#94a3b8;">(${p.rule})</span></span>`;
+        const del = document.createElement('button');
+        del.className = 'btn btn-danger btn-sm';
+        del.style.padding = '4px 8px';
+        del.textContent = '🗑️';
+        del.onclick = async () => {
+          LocalDB.data.presets.splice(idx, 1);
+          await LocalDB.save(true);
+          renderHistoryModal();
+        };
+        div.appendChild(del);
+        box.appendChild(div);
+      });
+
+      const histHeader = document.createElement('div');
+      histHeader.style.cssText = 'font-weight:800; font-size:0.85rem; color:#10b981; margin:12px 0 6px;';
+      histHeader.textContent = `🏆 Partidas Registradas (${LocalDB.data.history.length})`;
+      box.appendChild(histHeader);
+
+      if (!LocalDB.data.history.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:0.8rem; color:#94a3b8;';
+        empty.textContent = 'Aún no hay partidas guardadas. Pulsa "💾 Guardar" en el marcador durante una partida.';
+        box.appendChild(empty);
+      } else {
+        LocalDB.data.history.forEach(h => {
+          const div = document.createElement('div');
+          div.className = 'history-item';
+          const ranking = (h.scores || []).map(s => `${s.avatar} ${s.name}: ${s.score} pts`).join(' · ');
+          div.innerHTML = `
+            <div style="font-weight:800; color:#f8fafc;">${h.gameTitle} <span style="font-weight:400; color:#94a3b8;">(${h.date})</span></div>
+            <div style="margin-top:4px; color:#cbd5e1;">${ranking}</div>
+          `;
+          box.appendChild(div);
+        });
+      }
+    }
+
+    // Instalación nativa completa en Chrome (beforeinstallprompt)
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    document.getElementById('btnInstallPwa').onclick = async () => {
+      groupedMenu.classList.add('hidden');
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else {
+        alert('Para instalar Pulsatronic como app nativa en Chrome:
+1. Abre el menú de Chrome (⋮ arriba a la derecha).
+2. Pulsa "Instalar aplicación" o "Añadir a pantalla de inicio".');
+      }
+    };
+
+    // =========================================================================
+    // B. MODAL DE DESCRIPCIÓN E INSTRUCCIONES (AL PULSAR EL ICONO PRINCIPAL)
     // =========================================================================
     const modalHelp = document.getElementById('modalHelp');
     document.getElementById('btnOpenHelp').onclick = () => modalHelp.classList.remove('hidden');
@@ -1625,6 +2162,20 @@
       broadcastState();
     };
 
+    document.getElementById('btnSaveMatchHistory').onclick = async () => {
+      const scores = Object.values(state.players)
+        .sort((a, b) => b.score - a.score)
+        .map(p => ({ name: p.name, avatar: p.avatar, score: p.score }));
+      LocalDB.data.history.unshift({
+        id: 'm_' + Date.now(),
+        gameTitle: state.gameTitle,
+        date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+        scores
+      });
+      await LocalDB.save(true);
+      alert('Marcador guardado en el historial offline.');
+    };
+
     document.getElementById('btnLeaveRoom').onclick = () => location.reload();
 
     function openInviteModal(isOffline = false) {
@@ -1806,6 +2357,8 @@
 
     document.getElementById('btnExitLocalTable').onclick = () => location.reload();
 
+    // Inicializar DB Offline, Sync Gmail y Service Worker
+    LocalDB.init().then(() => CloudSync.init());
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }

@@ -1,14 +1,16 @@
 {
   "name": "Pulsatronic",
   "short_name": "Pulsatronic",
-  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) para juegos en familia",
+  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) con historial de partidas y sincronización en la nube.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "portrait",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
+  "categories": ["games", "entertainment", "utilities"],
   "icons": [
     {
       "src": "./icon-192.png",
