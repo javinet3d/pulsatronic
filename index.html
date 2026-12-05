@@ -42,6 +42,11 @@
       -webkit-user-select: none;
     }
 
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: var(--bg);
@@ -128,7 +133,6 @@
       border-color: rgba(16, 185, 129, 0.4);
     }
 
-    /* Botón de menú agrupado (Datos, Sync Gmail, JSON, Instalar App) */
     .menu-btn {
       background: var(--surface-light);
       color: white;
@@ -154,7 +158,6 @@
     .sync-dot.synced { background: #10b981; box-shadow: 0 0 6px #10b981; }
     .sync-dot.pending { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
 
-    /* Menú desplegable agrupado */
     .grouped-menu {
       position: fixed;
       top: 58px;
@@ -387,7 +390,6 @@
 
     .hidden { display: none !important; }
 
-    /* Presets guardados en BD Offline */
     .preset-chips {
       display: flex;
       flex-wrap: wrap;
@@ -713,10 +715,28 @@
       pointer-events: none;
       z-index: 999;
     }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      z-index: 200;
+      transition: opacity 0.25s;
+    }
   </style>
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+  <div id="toastBanner" class="toast-banner hidden"></div>
 
   <!-- CABECERA CON ICONO + TÍTULO (PULSAR PARA DESCRIPCIÓN E INSTRUCCIONES) Y MENÚ AGRUPADO -->
   <header>
@@ -797,9 +817,9 @@
       <div class="card">
         <h2>🎮 Modo de Conexión</h2>
         <div class="tabs" style="margin-bottom: 16px;">
-          <button class="tab-btn active" data-tab="host">Crear Sala</button>
-          <button class="tab-btn" data-tab="join">Unirse a Sala</button>
-          <button class="tab-btn" data-tab="local">1 Móvil (Mesa)</button>
+          <button type="button" class="tab-btn active" data-tab="host">Crear Sala</button>
+          <button type="button" class="tab-btn" data-tab="join">Unirse a Sala</button>
+          <button type="button" class="tab-btn" data-tab="local">1 Móvil (Mesa)</button>
         </div>
 
         <!-- TAB 1: CREAR SALA -->
@@ -835,7 +855,7 @@
             </select>
           </div>
 
-          <button class="btn btn-primary" id="btnCreateRoom">
+          <button type="button" class="btn btn-primary" id="btnCreateRoom">
             🚀 Crear Partida y Abrir Sala
           </button>
         </div>
@@ -847,11 +867,11 @@
             <input type="text" id="joinRoomCode" placeholder="Ej: A7K9" maxlength="6" style="text-transform:uppercase; font-family:monospace; font-size:1.3rem; letter-spacing:3px; text-align:center;" />
           </div>
 
-          <button class="btn btn-success" id="btnJoinRoom" style="margin-bottom: 10px;">
+          <button type="button" class="btn btn-success" id="btnJoinRoom" style="margin-bottom: 10px;">
             🔗 Conectarse a la Partida
           </button>
 
-          <button class="btn btn-secondary" id="btnOpenOfflineJoin">
+          <button type="button" class="btn btn-secondary" id="btnOpenOfflineJoin">
             📡 Unirse Sin Internet (Pegar Código WiFi)
           </button>
         </div>
@@ -871,7 +891,7 @@
               <option value="6">6 Jugadores</option>
             </select>
           </div>
-          <button class="btn btn-primary" id="btnStartLocalTable">
+          <button type="button" class="btn btn-primary" id="btnStartLocalTable">
             📱 Iniciar Pulsadores en Mesa
           </button>
         </div>
@@ -886,8 +906,8 @@
           <div class="room-code-box" id="arenaRoomCode">----</div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-secondary btn-sm" id="btnShareRoom" title="Compartir / QR">📲 Invitar</button>
-          <button class="btn btn-danger btn-sm" id="btnLeaveRoom">Salir</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnShareRoom" title="Compartir / QR">📲 Invitar</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnLeaveRoom">Salir</button>
         </div>
       </div>
 
@@ -898,15 +918,15 @@
 
       <div class="card buzzer-arena">
         <div id="hostReadyBar" class="hidden" style="width:100%; display:flex; gap:8px; margin-bottom:18px;">
-          <button class="btn btn-warning btn-sm" id="btnArmBuzzer" style="flex:1; background:#f59e0b; color:#0f172a;">
+          <button type="button" class="btn btn-warning btn-sm" id="btnArmBuzzer" style="flex:1; background:#f59e0b; color:#0f172a;">
             ⚠️ Preparados (Anti-ansias)
           </button>
-          <button class="btn btn-success btn-sm" id="btnResetBuzzer" style="flex:1;">
+          <button type="button" class="btn btn-success btn-sm" id="btnResetBuzzer" style="flex:1;">
             🔄 Nuevo Turno
           </button>
         </div>
 
-        <button id="giantBuzzer" class="giant-buzzer">
+        <button type="button" id="giantBuzzer" class="giant-buzzer">
           <span id="buzzerIcon" style="font-size:2.6rem;">🔔</span>
           <span id="buzzerLabel">¡PULSAR!</span>
         </button>
@@ -924,8 +944,8 @@
         </div>
 
         <div id="hostJudgeBar" class="hidden" style="width:100%; display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px;">
-          <button class="btn btn-success btn-sm" id="btnAwardPoint">✅ ¡Acierto! (+1 pt)</button>
-          <button class="btn btn-danger btn-sm" id="btnWrongAnswer">❌ Fallo / Rebote</button>
+          <button type="button" class="btn btn-success btn-sm" id="btnAwardPoint">✅ ¡Acierto! (+1 pt)</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnWrongAnswer">❌ Fallo / Rebote</button>
         </div>
       </div>
 
@@ -960,8 +980,8 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <h2 style="margin:0;">🏆 Marcador (<span id="playerCountLabel">1</span>)</h2>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-primary btn-sm" id="btnSaveMatchHistory" title="Guardar resultado en historial">💾 Guardar</button>
-            <button class="btn btn-secondary btn-sm" id="btnResetScores">A 0</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveMatchHistory" title="Guardar resultado en historial">💾 Guardar</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnResetScores">A 0</button>
           </div>
         </div>
         <div id="playersList"></div>
@@ -973,7 +993,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <h2 style="margin:0;">📱 Pulsador en Mesa</h2>
-          <button class="btn btn-danger btn-sm" id="btnExitLocalTable">Salir</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnExitLocalTable">Salir</button>
         </div>
         <div id="localStatusBanner" class="status-banner" style="margin-top:0; margin-bottom:14px;">
           <div class="status-title" id="localStatusTitle">¡Tocad vuestro color!</div>
@@ -981,7 +1001,7 @@
         </div>
         <div class="split-arena" id="splitArena"></div>
         <div id="localOrderLog" style="margin-top:10px; font-size:0.82rem; color:#94a3b8; text-align:center;"></div>
-        <button class="btn btn-success" id="btnResetLocalTable" style="margin-top:14px;">
+        <button type="button" class="btn btn-success" id="btnResetLocalTable" style="margin-top:14px;">
           🔄 Siguiente Ronda
         </button>
       </div>
@@ -993,7 +1013,7 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0;">📖 Acerca de Pulsatronic</h2>
-        <button class="btn btn-secondary btn-sm" id="btnCloseHelp">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseHelp">✕</button>
       </div>
 
       <div class="help-hero">
@@ -1032,7 +1052,7 @@
         </p>
       </div>
 
-      <button class="btn btn-primary" id="btnCloseHelpBottom" style="margin-top:6px;">
+      <button type="button" class="btn btn-primary" id="btnCloseHelpBottom" style="margin-top:6px;">
         👍 ¡Entendido, a jugar!
       </button>
     </div>
@@ -1043,7 +1063,7 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h2 style="margin:0;">📜 Base de Datos Local</h2>
-        <button class="btn btn-secondary btn-sm" id="btnCloseHistory">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseHistory">✕</button>
       </div>
       <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
         Juegos personalizados y partidas registradas offline (sincronizables con Gmail):
@@ -1057,13 +1077,13 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">☁️ Sincronización Nube (Gmail)</h2>
-        <button class="btn btn-secondary btn-sm" id="btnCloseFirebase">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseFirebase">✕</button>
       </div>
       <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
         Pega la configuración JSON de tu proyecto Firebase (con Google Auth y Realtime Database activados) para sincronizar tu historial y juegos entre dispositivos:
       </p>
       <textarea id="firebaseConfigInput" rows="6" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"..."}' style="font-size:0.75rem; font-family:monospace; margin-bottom:10px;"></textarea>
-      <button class="btn btn-success" id="btnSaveFirebaseCfg">💾 Guardar y Activar Sync Gmail</button>
+      <button type="button" class="btn btn-success" id="btnSaveFirebaseCfg">💾 Guardar y Activar Sync Gmail</button>
     </div>
   </div>
 
@@ -1072,7 +1092,7 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">📲 Invitar a la Sala</h2>
-        <button class="btn btn-secondary btn-sm" id="btnCloseInvite">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseInvite">✕</button>
       </div>
       <p style="font-size:0.85rem; color:var(--text-muted);">
         Escanea el QR con otro móvil o introduce el código de sala:
@@ -1090,9 +1110,9 @@
           1. Copia tu oferta de conexión y pásala al jugador, luego pega su respuesta:
         </p>
         <textarea id="hostSignalOut" rows="2" readonly style="font-size:0.72rem; font-family:monospace; margin-bottom:8px;"></textarea>
-        <button class="btn btn-secondary btn-sm" id="btnCopySignal" style="width:100%; margin-bottom:10px;">📋 Copiar Código de Invitación</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCopySignal" style="width:100%; margin-bottom:10px;">📋 Copiar Código de Invitación</button>
         <textarea id="hostSignalIn" rows="2" placeholder="Pega aquí el código de respuesta del jugador..." style="font-size:0.72rem; font-family:monospace; margin-bottom:8px;"></textarea>
-        <button class="btn btn-success btn-sm" id="btnAcceptGuestSignal" style="width:100%;">✅ Conectar Jugador Offline</button>
+        <button type="button" class="btn btn-success btn-sm" id="btnAcceptGuestSignal" style="width:100%;">✅ Conectar Jugador Offline</button>
       </div>
     </div>
   </div>
@@ -1102,22 +1122,34 @@
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h2 style="margin:0;">📡 Conexión WiFi Sin Internet</h2>
-        <button class="btn btn-secondary btn-sm" id="btnCloseOfflineGuest">✕</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseOfflineGuest">✕</button>
       </div>
       <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px;">
         1. Pega el código largo del Anfitrión:
       </p>
       <textarea id="guestSignalIn" rows="2" placeholder="Pega aquí el código del anfitrión..." style="font-size:0.72rem; font-family:monospace; margin-bottom:8px;"></textarea>
-      <button class="btn btn-primary btn-sm" id="btnGenGuestAnswer" style="width:100%; margin-bottom:10px;">⚡ Generar mi Respuesta</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnGenGuestAnswer" style="width:100%; margin-bottom:10px;">⚡ Generar mi Respuesta</button>
       <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">
         2. Envía este código generado al Anfitrión para entrar:
       </p>
       <textarea id="guestSignalOut" rows="2" readonly style="font-size:0.72rem; font-family:monospace; margin-bottom:8px;"></textarea>
-      <button class="btn btn-secondary btn-sm" id="btnCopyGuestAnswer" style="width:100%;">📋 Copiar mi Respuesta</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnCopyGuestAnswer" style="width:100%;">📋 Copiar mi Respuesta</button>
     </div>
   </div>
 
   <script>
+    // =========================================================================
+    // UTILIDAD DE NOTIFICACIÓN RÁPIDA (TOAST)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
     // =========================================================================
     // A. BASE DE DATOS OFFLINE (INDEXEDDB + LOCALSTORAGE) + SYNC GMAIL + JSON
     // =========================================================================
@@ -1199,7 +1231,6 @@
       }
     };
 
-    // Sincronización en la nube con Gmail (Firebase Auth Google Provider + Realtime DB)
     const CloudSync = {
       user: null,
       fbReady: false,
@@ -1234,11 +1265,13 @@
           await firebase.auth().signOut();
           this.user = null;
           updateSyncUI();
+          showToast('Sesión de Gmail cerrada');
         } else {
           const provider = new firebase.auth.GoogleAuthProvider();
           provider.setCustomParameters({ prompt: 'select_account' });
           try {
             await firebase.auth().signInWithPopup(provider);
+            showToast('Sesión iniciada con Gmail');
           } catch (e) {
             alert('No se pudo iniciar sesión con Gmail: ' + e.message);
           }
@@ -1331,12 +1364,12 @@
         chip.onclick = () => {
           document.getElementById('customGameName').value = pr.name;
           document.getElementById('gameModeRule').value = pr.rule;
+          showToast(`Juego "${pr.name}" cargado`);
         };
         box.appendChild(chip);
       });
     }
 
-    // Guardar juego personalizado en BD offline
     document.getElementById('btnSaveGamePreset').onclick = async () => {
       const name = document.getElementById('customGameName').value.trim();
       const rule = document.getElementById('gameModeRule').value;
@@ -1348,10 +1381,9 @@
         LocalDB.data.presets.unshift({ id: 'pr_' + Date.now(), name, rule });
       }
       await LocalDB.save(true);
-      alert(`Juego "${name}" guardado en tu base de datos local.`);
+      showToast(`💾 Juego "${name}" guardado`);
     };
 
-    // Exportar JSON
     document.getElementById('btnExportJson').onclick = () => {
       const blob = new Blob([JSON.stringify(LocalDB.data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1361,9 +1393,9 @@
       a.click();
       URL.revokeObjectURL(url);
       document.getElementById('groupedMenu').classList.add('hidden');
+      showToast('📤 Copia JSON descargada');
     };
 
-    // Importar JSON
     document.getElementById('btnImportJson').onclick = () => {
       document.getElementById('inputJsonFile').click();
     };
@@ -1380,21 +1412,20 @@
         LocalDB.data.history = parsed.history || [];
         await LocalDB.save(true);
         document.getElementById('groupedMenu').classList.add('hidden');
-        alert('Base de datos JSON importada correctamente.');
+        showToast('📥 Base de datos JSON importada');
       } catch (err) {
         alert('El archivo JSON seleccionado no es válido.');
       }
       e.target.value = '';
     };
 
-    // Menú desplegable agrupado y modales
     const groupedMenu = document.getElementById('groupedMenu');
     document.getElementById('btnToggleMenu').onclick = (e) => {
       e.stopPropagation();
       groupedMenu.classList.toggle('hidden');
     };
     document.addEventListener('click', (e) => {
-      if (!groupedMenu.contains(e.target) && e.target.id !== 'btnToggleMenu') {
+      if (!groupedMenu.contains(e.target) && !e.target.closest('#btnToggleMenu')) {
         groupedMenu.classList.add('hidden');
       }
     });
@@ -1414,13 +1445,12 @@
         localStorage.setItem('pulsatronic_firebase_cfg', val);
         document.getElementById('modalFirebase').classList.add('hidden');
         CloudSync.init();
-        alert('Configuración guardada. Ya puedes iniciar sesión con Gmail.');
+        showToast('☁️ Configuración Firebase guardada');
       } catch (e) {
         alert('El JSON de configuración de Firebase no es válido.');
       }
     };
 
-    // Modal Historial y Juegos Guardados
     document.getElementById('btnOpenHistory').onclick = () => {
       groupedMenu.classList.add('hidden');
       renderHistoryModal();
@@ -1443,6 +1473,7 @@
         div.style.cssText = 'display:flex; justify-content:space-between; align-items:center;';
         div.innerHTML = `<span><strong>${p.name}</strong> <span style="color:#94a3b8;">(${p.rule})</span></span>`;
         const del = document.createElement('button');
+        del.type = 'button';
         del.className = 'btn btn-danger btn-sm';
         del.style.padding = '4px 8px';
         del.textContent = '🗑️';
@@ -1479,7 +1510,6 @@
       }
     }
 
-    // Instalación nativa completa en Chrome (beforeinstallprompt)
     let deferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -1493,9 +1523,7 @@
         await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
       } else {
-        alert('Para instalar Pulsatronic como app nativa en Chrome:
-1. Abre el menú de Chrome (⋮ arriba a la derecha).
-2. Pulsa "Instalar aplicación" o "Añadir a pantalla de inicio".');
+        alert('Para instalar Pulsatronic como app nativa en Chrome:\n1. Abre el menú de Chrome (⋮ arriba a la derecha).\n2. Pulsa "Instalar aplicación" o "Añadir a pantalla de inicio".');
       }
     };
 
@@ -1620,8 +1648,10 @@
       return {
         sounds,
         play(key) {
-          if (sounds[key]) sounds[key].play();
-          else sounds.claxon.play();
+          try {
+            if (sounds[key]) sounds[key].play();
+            else sounds.claxon.play();
+          } catch (e) {}
         }
       };
     })();
@@ -1687,7 +1717,7 @@
     };
 
     // =========================================================================
-    // 4. INICIALIZACIÓN DE PERFIL
+    // 4. INICIALIZACIÓN DE PERFIL Y PESTAÑAS
     // =========================================================================
     const avatarGrid = document.getElementById('avatarGrid');
     AVATARS.forEach(av => {
@@ -1873,17 +1903,21 @@
         setupManualWebRTCHost();
         openInviteModal(true);
       } else {
-        setBadge('Conectando...', '');
-        try {
-          state.peer = new Peer('pf-room-' + state.roomCode);
-          state.peer.on('open', () => setBadge('Sala Online/WiFi', 'connected'));
-          state.peer.on('connection', conn => {
-            state.connections.push(conn);
-            conn.on('data', data => handleHostMessage(data));
-            conn.on('open', () => broadcastState());
-          });
-          state.peer.on('error', () => setBadge('Modo Local / P2P', 'offline'));
-        } catch (e) {
+        setBadge('Sala Lista', 'connected');
+        if (typeof Peer !== 'undefined') {
+          try {
+            state.peer = new Peer('pf-room-' + state.roomCode);
+            state.peer.on('open', () => setBadge('Sala Online/WiFi', 'connected'));
+            state.peer.on('connection', conn => {
+              state.connections.push(conn);
+              conn.on('data', data => handleHostMessage(data));
+              conn.on('open', () => broadcastState());
+            });
+            state.peer.on('error', () => setBadge('Modo Local / P2P', 'offline'));
+          } catch (e) {
+            setBadge('Modo Offline', 'offline');
+          }
+        } else {
           setBadge('Modo Offline', 'offline');
         }
       }
@@ -1893,6 +1927,9 @@
       ensurePlayerProfile();
       const code = document.getElementById('joinRoomCode').value.trim().toUpperCase();
       if (code.length < 3) return alert('Introduce el código de sala de 4 caracteres.');
+      if (typeof Peer === 'undefined') {
+        return alert('Sin conexión a internet no se puede buscar sala por código corto. Usa "Unirse Sin Internet".');
+      }
 
       state.isHost = false;
       state.roomCode = code;
@@ -1992,11 +2029,11 @@
 
     document.getElementById('btnCopySignal').onclick = () => {
       navigator.clipboard.writeText(document.getElementById('hostSignalOut').value);
-      alert('Código copiado.');
+      showToast('📋 Código copiado');
     };
     document.getElementById('btnCopyGuestAnswer').onclick = () => {
       navigator.clipboard.writeText(document.getElementById('guestSignalOut').value);
-      alert('Respuesta copiada.');
+      showToast('📋 Respuesta copiada');
     };
 
     // =========================================================================
@@ -2091,9 +2128,9 @@
             <span>${p.name} ${p.id === state.me.id ? '(Tú)' : ''}</span>
           </div>
           <div class="score-controls">
-            ${state.isHost ? `<button class="btn-score" style="background:#ef4444;" onclick="changeScore('${p.id}', -1)">-</button>` : ''}
+            ${state.isHost ? `<button type="button" class="btn-score" style="background:#ef4444;" onclick="changeScore('${p.id}', -1)">-</button>` : ''}
             <span class="score-pill">${p.score}</span>
-            ${state.isHost ? `<button class="btn-score" style="background:#10b981;" onclick="changeScore('${p.id}', 1)">+</button>` : ''}
+            ${state.isHost ? `<button type="button" class="btn-score" style="background:#10b981;" onclick="changeScore('${p.id}', 1)">+</button>` : ''}
           </div>
         `;
         pList.appendChild(row);
@@ -2173,7 +2210,7 @@
         scores
       });
       await LocalDB.save(true);
-      alert('Marcador guardado en el historial offline.');
+      showToast('💾 Marcador guardado en el historial');
     };
 
     document.getElementById('btnLeaveRoom').onclick = () => location.reload();
@@ -2185,7 +2222,11 @@
       const qrBox = document.getElementById('qrcode');
       qrBox.innerHTML = '';
       const joinUrl = window.location.origin + window.location.pathname + '?room=' + state.roomCode;
-      new QRCode(qrBox, { text: joinUrl, width: 160, height: 160 });
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrBox, { text: joinUrl, width: 160, height: 160 });
+      } else {
+        qrBox.textContent = joinUrl;
+      }
     }
 
     document.getElementById('btnShareRoom').onclick = () => {

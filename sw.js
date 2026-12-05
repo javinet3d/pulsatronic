@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulsatronic-packhtml-v1';
+const CACHE_NAME = 'pulsatronic-packhtml-v2';
 const ASSETS = [
   './',
   './index.html',
