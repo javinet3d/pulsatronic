@@ -1,7 +1,7 @@
 {
   "name": "Pulsatronic",
   "short_name": "Pulsatronic",
-  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) con historial de partidas y sincronización en la nube.",
+  "description": "Pulsador multijugador en tiempo real (Online, WiFi Local y Modo Mesa Multi-Touch) con base de datos offline y sincronización Gmail.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

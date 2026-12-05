@@ -79,7 +79,7 @@
       font-size: 1.15rem;
       letter-spacing: -0.5px;
       cursor: pointer;
-      padding: 4px 8px 4px 4px;
+      padding: 4px 10px 4px 4px;
       border-radius: 12px;
       transition: background 0.15s, transform 0.1s;
     }
@@ -88,8 +88,8 @@
     .logo:active { transform: scale(0.97); }
 
     .logo img {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
       border-radius: 9px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
@@ -158,11 +158,12 @@
     .sync-dot.synced { background: #10b981; box-shadow: 0 0 6px #10b981; }
     .sync-dot.pending { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
 
+    /* Menú agrupado con todas las opciones de BD, Sync Gmail, Export/Import JSON e Instalación */
     .grouped-menu {
       position: fixed;
       top: 58px;
       right: 14px;
-      width: 310px;
+      width: 315px;
       max-width: calc(100vw - 28px);
       background: var(--surface);
       border: 1px solid rgba(255,255,255,0.14);
@@ -738,7 +739,7 @@
   <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
   <div id="toastBanner" class="toast-banner hidden"></div>
 
-  <!-- CABECERA CON ICONO + TÍTULO (PULSAR PARA DESCRIPCIÓN E INSTRUCCIONES) Y MENÚ AGRUPADO -->
+  <!-- CABECERA CON ICONO + TÍTULO (AL PULSAR MUESTRA DESCRIPCIÓN E INSTRUCCIONES) Y MENÚ AGRUPADO -->
   <header>
     <div class="logo" id="btnOpenHelp" role="button" tabindex="0" title="Pulsa para ver descripción e instrucciones de Pulsatronic">
       <img src="icon-192.png" alt="Icono Pulsatronic" />
@@ -748,14 +749,14 @@
 
     <div class="header-actions">
       <span id="connBadge" class="badge-mode">Listo</span>
-      <button type="button" class="menu-btn" id="btnToggleMenu" title="Menú de Datos, Sincronización Gmail e Instalación">
+      <button type="button" class="menu-btn" id="btnToggleMenu" title="Menú de Datos, Sincronización Gmail, JSON e Instalación">
         <span class="sync-dot" id="syncDot"></span>
         <span>☰</span>
       </button>
     </div>
   </header>
 
-  <!-- MENÚ AGRUPADO (BASE DE DATOS OFFLINE, SYNC GMAIL, EXPORT/IMPORT JSON, INSTALACIÓN CHROME) -->
+  <!-- MENÚ AGRUPADO: SINCRONIZACIÓN GMAIL, BASE DE DATOS OFFLINE, EXPORT/IMPORT JSON E INSTALACIÓN CHROME -->
   <div id="groupedMenu" class="grouped-menu hidden">
     <div class="menu-section-title">☁️ Sincronización con Gmail</div>
     <div class="menu-user-card" id="gmailStatusCard">
@@ -1008,7 +1009,7 @@
     </section>
   </main>
 
-  <!-- MODAL 1: DESCRIPCIÓN E INSTRUCCIONES (PULSAR ICONO EN PANTALLA PRINCIPAL) -->
+  <!-- MODAL 1: DESCRIPCIÓN E INSTRUCCIONES (SE ABRE AL PULSAR EL ICONO DE CABECERA) -->
   <div id="modalHelp" class="modal-backdrop hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">

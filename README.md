@@ -1,6 +1,6 @@
 # 🔴 Pulsatronic (PWA Chrome Completa + Offline + Sync Gmail)
 
-Aplicación web empaquetada según la estructura `@packhtml`, con todos los archivos directamente en la carpeta raíz sin subcarpetas.
+Aplicación web empaquetada con todos los archivos directamente en la carpeta raíz sin subcarpetas.
 
 ## Ficheros incluidos en raíz
 - `index.html`: Aplicación completa **Pulsatronic** con icono y título en pantalla principal (pulsables para abrir descripción e instrucciones), base de datos offline (`IndexedDB` + `localStorage`), sincronización con Gmail (Firebase Auth + Realtime Database) y exportación/importación JSON en menú agrupado (`☰`).
